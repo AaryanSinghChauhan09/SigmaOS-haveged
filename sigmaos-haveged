@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# sigmaos-haveged — haveged entropy-daemon wrapper for SigmaOS.
+# Status, feed quality, and service control for haveged.
+# Inspired by rngd/haveged docs and systemd service management.
+#
+# Commands:
+#   sigmaos-haveged status    Daemon state + entropy pool level
+#   sigmaos-haveged pool      Show entropy_avail + poolsize
+#   sigmaos-haveged logs [-n N]  Journal logs
+#   sigmaos-haveged start|stop|restart  Control haveged.service
+#   -h, --help                Show this help
+#
+# Exit code: 0 ok, 1 usage, 2 haveged missing.
+
+set -u
+PROG="sigmaos-haveged"
+SUDO="${SIGMAOS_SUDO:-sudo}"
+SYSTEMCTL="${SIGMAOS_SYSTEMCTL:-systemctl}"
+JCTL="${SIGMAOS_JCTL:-journalctl}"
+HAVEGED="${SIGMAOS_HAVEGED:-haveged}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  status          Daemon state + entropy level
+  pool            entropy_avail / poolsize detail
+  logs [-n N]     Journal logs (default -n 50)
+  start|stop|restart   Control haveged.service
+  -h, --help      Show this help
+EOF
+}
+
+have_haveged() {
+    command -v "$HAVEGED" >/dev/null 2>&1 || {
+        echo "$PROG: haveged not installed (sudo pacman -S haveged)" >&2; return 2; }
+}
+
+cmd_status() {
+    have_haveged || return 2
+    echo "Service: $($SYSTEMCTL is-active haveged.service 2>/dev/null || echo inactive)"
+    echo "Enabled: $($SYSTEMCTL is-enabled haveged.service 2>/dev/null || echo unknown)"
+    pgrep -x haveged >/dev/null && echo "Process: running" || echo "Process: not running"
+    echo
+    cmd_pool
+}
+
+cmd_pool() {
+    echo "== Entropy pool =="
+    for f in /proc/sys/kernel/random/entropy_avail /proc/sys/kernel/random/poolsize; do
+        [[ -f "$f" ]] && printf '  %-28s %s\n' "$(basename "$f"):" "$(cat "$f")"
+    done
+}
+
+cmd_logs() {
+    have_haveged || return 2
+    local n="${1:--n 50}"
+    "$JCTL" -u haveged.service $n --no-pager 2>/dev/null | tail -50
+}
+
+cmd_ctl() {
+    have_haveged || return 2
+    local verb="$1"
+    "$SUDO" "$SYSTEMCTL" "$verb" haveged.service && echo "haveged $verb ok"
+}
+
+case "${1:-status}" in
+    status)   cmd_status ;;
+    pool)     cmd_pool ;;
+    logs)     shift; cmd_logs "$@" ;;
+    start|stop|restart) cmd_ctl "$1" ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")       cmd_status ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
