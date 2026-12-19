@@ -1,6 +1,6 @@
 ---
 name: sigmaos-haveged-maintenance
-description: Maintain SigmaOS-haveged (sigmaos): haveged entropy-daemon wrapper — status/pool/logs/service control.
+description: "Maintain SigmaOS-haveged (sigmaos): haveged entropy-daemon wrapper — status/pool/logs/service control."
 ---
 
 # SigmaOS-haveged Maintenance & Parity Skill
