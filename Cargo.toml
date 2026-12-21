@@ -3,7 +3,7 @@ name = "sigmaos-haveged"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS component: SigmaOS-haveged"
+description = "haveged entropy-daemon wrapper â status/pool/logs/service control."
 [[bin]]
 name = "sigmaos-haveged"
 path = "src/main.rs"
