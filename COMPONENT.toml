@@ -8,6 +8,7 @@ kind = "system_tool"
 version = "0.1.0"
 format = "bash"
 id = "sigmaos-haveged"
+language = "shell"
 license = "GPL-3.0-or-later"
 description = "haveged entropy-daemon wrapper — status/pool/logs/service control."
 
