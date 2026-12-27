@@ -1,9 +1,9 @@
 # SigmaOS-haveged
 
-- **Description:** haveged wrapper plus daemon-free entropy inspection: pool (/proc/sys/kernel/random), rng (hw_random devices + drivers), doctor (entropy-source health report). status/pool/rng/doctor work without haveged installed.
+- **Description:** haveged wrapper + daemon-free entropy inspection (pool/rng/doctor)
 - **Kind:** system_tool
-- **Language:** Rust · **Maturity:** Stable
-- **Implementation:** Rust crate — 1 source file(s), ~50 non-empty LOC + shell tool(s): `sigmaos-haveged`
+- **Language:** shell · **Maturity:** Stable
+- **Implementation:** shell tool(s): `sigmaos-haveged`
 - **Tests:** `tests/` present
 - **Provides:** `entropy_management`
 
@@ -12,22 +12,20 @@
 ```
 sigmaos-haveged status    Daemon state + entropy pool level
   sigmaos-haveged pool      Show entropy_avail + poolsize
+  sigmaos-haveged rng       Hardware RNG devices (/sys hw_random)
+  sigmaos-haveged doctor    Entropy-source health report
   sigmaos-haveged logs [-n N]  Journal logs
   sigmaos-haveged start|stop|restart  Control haveged.service
   -h, --help                Show this help
 
-Exit code: 0 ok, 1 usage, 2 haveged missing.
+Exit code: 0 ok, 1 usage, 2 haveged missing (only for ctl/logs).
 ```
 
 ## Test evidence
 
-bash -n clean; live-verified pool/rng/doctor/status on real /proc + /sys
+bash -n clean; live-verified pool/rng/doctor/status on real /proc+/sys
 
 ## Quick start
-
-```sh
-(no build recipe — see AGENTS.md)
-```
 
 ```sh
 ./sigmaos-haveged --help
@@ -41,7 +39,8 @@ bash -n clean; live-verified pool/rng/doctor/status on real /proc + /sys
 ## Build & Test
 
 ```sh
-(no build recipe — see AGENTS.md)
+bash -n sigmaos-haveged
+./sigmaos-haveged
 ```
 
 ## Agent notes
