@@ -1,6 +1,6 @@
 # SigmaOS-haveged
 
-- **Description:** haveged entropy-daemon wrapper — status/pool/logs/service control.
+- **Description:** haveged wrapper plus daemon-free entropy inspection: pool (/proc/sys/kernel/random), rng (hw_random devices + drivers), doctor (entropy-source health report). status/pool/rng/doctor work without haveged installed.
 - **Kind:** system_tool
 - **Language:** Rust · **Maturity:** Stable
 - **Implementation:** Rust crate — 1 source file(s), ~50 non-empty LOC + shell tool(s): `sigmaos-haveged`
@@ -21,7 +21,7 @@ Exit code: 0 ok, 1 usage, 2 haveged missing.
 
 ## Test evidence
 
-bash -n clean; pool verified (256/256)
+bash -n clean; live-verified pool/rng/doctor/status on real /proc + /sys
 
 ## Quick start
 

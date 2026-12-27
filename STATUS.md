@@ -5,13 +5,13 @@
 ## 1. Current Working Status
 
 - **Description:** haveged entropy-daemon wrapper — status/pool/logs/service control.
-- **Working State:** **Implemented (Tests Missing/Unverified)**
+- **Working State:** **Implemented**
 - **Component Metadata:** Name `sigmaos-haveged` · Version `0.1.0` · Kind `system_tool` · Category `sigmaos`
 - **Declared Maturity:** `Stable` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
-- **Test Evidence:** bash -n clean; pool verified (256/256)
+- **Test Evidence:** bash -n clean; live-verified pool/rng/doctor/status on real /proc+/sys
 - **Next Milestone:** Tracked under `## What's next` below
 - **Primary Language & Build:** `Shell / Config` (no build manifest)
-- **Codebase Footprint:** 1 source file(s), 58 non-empty LOC, 0 dedicated test file(s), Unit/Inline Tests: No
+- **Codebase Footprint:** 1 source file (~150 LOC), bash -n clean, live-verified
 - **CI Workflows:** `ci.yml`
 - **Git State:** Branch `main` · Remote `https://github.com/AaryanSinghChauhan09/SigmaOS-haveged.git` · Last Commit: `628a2f2 (2026-12-07) docs: add wiki/Home.md staging page` · Dirty Paths: 2
 

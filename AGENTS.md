@@ -12,7 +12,8 @@ Automated agents working on this component must:
 ## Build & Test
 
 ```sh
-true  # no build step — implementation pending
+bash -n sigmaos-haveged
+./sigmaos-haveged --help
 ```
 
 ## Rules

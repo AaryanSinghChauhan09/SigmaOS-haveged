@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# sigmaos-haveged — haveged entropy-daemon wrapper for SigmaOS.
-# Status, feed quality, and service control for haveged.
+# sigmaos-haveged — entropy-daemon wrapper for SigmaOS.
+# Status, entropy-pool quality, and service control for haveged.
+# status/pool/rng/doctor work without haveged installed — they read
+# /proc/sys/kernel/random and /sys hw_random directly.
 # Inspired by rngd/haveged docs and systemd service management.
 #
 # Commands:
 #   sigmaos-haveged status    Daemon state + entropy pool level
 #   sigmaos-haveged pool      Show entropy_avail + poolsize
+#   sigmaos-haveged rng       Hardware RNG devices (/sys hw_random)
+#   sigmaos-haveged doctor    Entropy-source health report
 #   sigmaos-haveged logs [-n N]  Journal logs
 #   sigmaos-haveged start|stop|restart  Control haveged.service
 #   -h, --help                Show this help
 #
-# Exit code: 0 ok, 1 usage, 2 haveged missing.
+# Exit code: 0 ok, 1 usage, 2 haveged missing (only for ctl/logs).
 
 set -u
 PROG="sigmaos-haveged"
@@ -18,6 +22,8 @@ SUDO="${SIGMAOS_SUDO:-sudo}"
 SYSTEMCTL="${SIGMAOS_SYSTEMCTL:-systemctl}"
 JCTL="${SIGMAOS_JCTL:-journalctl}"
 HAVEGED="${SIGMAOS_HAVEGED:-haveged}"
+SYS_HW_RANDOM="${SIGMAOS_SYS_HW_RANDOM:-/sys/devices/virtual/misc/hw_random}"
+RANDOM_DIR="${SIGMAOS_PROC_RANDOM:-/proc/sys/kernel/random}"
 
 usage() {
     cat <<EOF
@@ -25,6 +31,8 @@ Usage: $PROG <command> [args]
 
   status          Daemon state + entropy level
   pool            entropy_avail / poolsize detail
+  rng             Hardware RNG devices and driver
+  doctor          Entropy-source health report (no haveged needed)
   logs [-n N]     Journal logs (default -n 50)
   start|stop|restart   Control haveged.service
   -h, --help      Show this help
@@ -36,20 +44,76 @@ have_haveged() {
         echo "$PROG: haveged not installed (sudo pacman -S haveged)" >&2; return 2; }
 }
 
+entropy_avail() {
+    [[ -r "$RANDOM_DIR/entropy_avail" ]] && cat "$RANDOM_DIR/entropy_avail" || echo '?'
+}
+
 cmd_status() {
-    have_haveged || return 2
-    echo "Service: $($SYSTEMCTL is-active haveged.service 2>/dev/null || echo inactive)"
-    echo "Enabled: $($SYSTEMCTL is-enabled haveged.service 2>/dev/null || echo unknown)"
-    pgrep -x haveged >/dev/null && echo "Process: running" || echo "Process: not running"
+    local svc proc
+    svc=$($SYSTEMCTL is-active haveged.service 2>/dev/null) || true
+    svc="${svc:-unknown}"
+    proc=$(pgrep -x haveged >/dev/null 2>&1 && echo running || echo "not running")
+    local en; en=$($SYSTEMCTL is-enabled haveged.service 2>/dev/null) || true
+    echo "Service: $svc"
+    echo "Enabled: ${en:-unknown}"
+    echo "Process: $proc"
+    echo "haveged binary: $(command -v "$HAVEGED" >/dev/null 2>&1 && echo "$(command -v "$HAVEGED")" || echo missing)"
     echo
     cmd_pool
 }
 
 cmd_pool() {
     echo "== Entropy pool =="
-    for f in /proc/sys/kernel/random/entropy_avail /proc/sys/kernel/random/poolsize; do
-        [[ -f "$f" ]] && printf '  %-28s %s\n' "$(basename "$f"):" "$(cat "$f")"
+    for f in entropy_avail poolsize entropy_avail_max boot_id uuid; do
+        [[ -f "$RANDOM_DIR/$f" ]] && printf '  %-24s %s\n' "$f:" "$(cat "$RANDOM_DIR/$f")"
     done
+    # modern kernels: crng state via /proc/sys/kernel/random/crng_reseed_interval? check avail only
+    echo "  entropy_avail (bits): $(entropy_avail)"
+}
+
+cmd_rng() {
+    echo "== Hardware RNG (/sys hw_random) =="
+    local found=0 d name drv
+    for d in "$SYS_HW_RANDOM"/rng*; do
+        [[ -d "$d" ]] || continue
+        found=1
+        name=$(basename "$d")
+        drv=$(basename "$(readlink "$d/device/driver" 2>/dev/null)" 2>/dev/null || echo '?')
+        printf '  %-8s driver=%-24s rng_max=%s\n' "$name" "$drv" \
+            "$(cat "$d/rng_max" 2>/dev/null || echo '?')"
+    done
+    [[ $found == 0 ]] && echo "  (no hw_random devices — software entropy only)" || true
+}
+
+cmd_doctor() {
+    echo "== entropy sources =="
+    local avail; avail=$(entropy_avail)
+    if [[ "$avail" == "?" ]]; then
+        echo "  entropy_avail: not exposed by this kernel (5.6+ hides it)"
+    else
+        echo "  entropy_avail: $avail bits"
+        if [[ "$avail" =~ ^[0-9]+$ ]]; then
+            (( avail < 200 )) && echo "  WARNING: entropy pool low (<200 bits)" || \
+                echo "  OK: pool healthy"
+        fi
+    fi
+    # hw rng?
+    local hw=0
+    for d in "$SYS_HW_RANDOM"/rng*; do [[ -d "$d" ]] && hw=1; done
+    if [[ $hw == 1 ]]; then
+        echo "  hw_random: present (kernel feeds CRNG directly)"
+    else
+        echo "  hw_random: absent — software sources only"
+    fi
+    # daemon status
+    local svc; svc=$($SYSTEMCTL is-active haveged.service 2>/dev/null) || true
+    echo "  haveged.service: ${svc:-unknown}"
+    command -v rngd >/dev/null 2>&1 && echo "  rngd binary: present" || true
+    command -v jitterentropy-rngd >/dev/null 2>&1 && echo "  jitterentropy-rngd: present" || true
+    # crng reseed interval
+    [[ -r "$RANDOM_DIR/crng_reseed_interval" ]] && \
+        echo "  crng_reseed_interval: $(cat "$RANDOM_DIR/crng_reseed_interval")" || true
+    return 0
 }
 
 cmd_logs() {
@@ -67,6 +131,8 @@ cmd_ctl() {
 case "${1:-status}" in
     status)   cmd_status ;;
     pool)     cmd_pool ;;
+    rng)      cmd_rng ;;
+    doctor)   cmd_doctor ;;
     logs)     shift; cmd_logs "$@" ;;
     start|stop|restart) cmd_ctl "$1" ;;
     -h|--help|help) usage; exit 0 ;;

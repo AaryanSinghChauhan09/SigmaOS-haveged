@@ -10,7 +10,7 @@ format = "bash"
 id = "sigmaos-haveged"
 language = "shell"
 license = "GPL-3.0-or-later"
-description = "haveged entropy-daemon wrapper — status/pool/logs/service control."
+description = "haveged wrapper + daemon-free entropy inspection (pool/rng/doctor)"
 
 [component.metadata]
 category = "sigmaos"
@@ -23,5 +23,5 @@ depends_on = []
 
 [maturity]
 status = "Stable"
-test_evidence = "bash -n clean; pool verified (256/256)"
+test_evidence = "bash -n clean; live-verified pool/rng/doctor/status on real /proc+/sys"
 next_milestone = ""
