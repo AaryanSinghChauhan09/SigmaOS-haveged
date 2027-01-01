@@ -71,7 +71,7 @@ Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
 Section: utils
 Priority: optional
 Description: haveged wrapper + daemon-free entropy inspection (pool/rng/doctor)
- haveged wrapper + daemon-free entropy inspection (pool/rng/doctor)
+ SigmaOS component: haveged wrapper + daemon-free entropy inspection (pool/rng/doctor)
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
