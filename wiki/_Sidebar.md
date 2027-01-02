@@ -1,6 +1,7 @@
 ## SigmaOS-haveged
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-haveged — Development Plan
 - [haveged_Wiki](haveged_Wiki.md) — SigmaOS-haveged Component Wiki
 
 ## Fleet
