@@ -1,0 +1,1 @@
+**SigmaOS-haveged** · [Repository](https://github.com/AaryanSinghChauhan09/SigmaOS-haveged) · [Issues](https://github.com/AaryanSinghChauhan09/SigmaOS-haveged/issues) · [SigmaOS Wiki](https://github.com/AaryanSinghChauhan09/SigmaOS/wiki)
